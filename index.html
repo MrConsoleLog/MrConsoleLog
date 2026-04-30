@@ -3,93 +3,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Rainy Cafe - Build & Brew</title>
+    <title>Rainy Cafe - Squad Room</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        :root { --bg: #0f172a; --panel: rgba(255, 255, 255, 0.08); --accent: #ffcc33; --text: #f0f0f0; --btn: #1e293b; }
+        :root { --bg: #0f172a; --panel: rgba(30, 41, 59, 0.7); --accent: #ffcc33; --text: #f8fafc; --btn: rgba(255,255,255,0.1); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
         body { 
-            margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); 
-            height: 100vh; overflow: hidden; display: flex; transition: background 0.5s;
+            margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: var(--bg); color: var(--text); height: 100vh; 
+            overflow: hidden; display: flex; 
         }
 
-        /* Layout */
-        #sidebar { width: 320px; background: var(--panel); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; z-index: 20; }
-        #main-view { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-
-        /* The Shop Canvas (Where decorations go) */
-        #shop-floor { 
-            position: absolute; width: 100%; height: 100%; z-index: 5; 
-            pointer-events: none; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; padding: 20px;
+        /* --- PC SIDEBAR LAYOUT (Default) --- */
+        #sidebar { 
+            width: 320px; background: var(--panel); backdrop-filter: blur(20px); 
+            border-right: 1px solid rgba(255,255,255,0.1); display: flex; 
+            flex-direction: column; z-index: 100; transition: transform 0.3s;
         }
-        .deco { font-size: 2rem; margin: 5px; animation: pop 0.3s ease-out; pointer-events: auto; cursor: move; }
+        .drawer-handle { display: none; } /* Hidden on PC */
 
-        /* Clicking Juice */
-        .cup-zone { position: relative; z-index: 10; cursor: pointer; transition: 0.1s; -webkit-tap-highlight-color: transparent; }
-        .cup { font-size: 120px; display: block; user-select: none; transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .cup:active { transform: scale(0.8) rotate(-10deg); }
-        .float-text { position: absolute; color: var(--accent); font-weight: bold; pointer-events: none; animation: floatUp 0.7s forwards; z-index: 100; }
+        /* --- MOBILE DRAWER LAYOUT --- */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #sidebar { 
+                position: fixed; bottom: 0; left: 0; right: 0; width: 100%;
+                height: 75vh; border-right: none; border-top: 1px solid rgba(255,255,255,0.1);
+                border-radius: 20px 20px 0 0; transform: translateY(calc(75vh - 60px));
+            }
+            #sidebar.open { transform: translateY(0); }
+            .drawer-handle { 
+                display: flex; height: 60px; align-items: center; justify-content: space-between; 
+                padding: 0 20px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05);
+            }
+            .handle-bar { 
+                width: 40px; height: 4px; background: rgba(255,255,255,0.2); 
+                border-radius: 2px; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); 
+            }
+        }
 
-        /* UI Elements */
-        .tab-content { flex: 1; overflow-y: auto; padding: 20px; display: none; }
-        .active-tab { display: block; }
-        .nav-tabs { display: flex; background: rgba(0,0,0,0.2); }
-        .nav-tabs button { flex: 1; padding: 10px; border: none; background: none; color: white; cursor: pointer; opacity: 0.6; }
-        .nav-tabs button.active { opacity: 1; border-bottom: 2px solid var(--accent); }
+        /* --- GAMEPLAY AREA --- */
+        #main-view { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1; }
+        .rain { position: absolute; inset: 0; pointer-events: none; opacity: 0.15; }
+        #shop-floor { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; padding: 20px; pointer-events: none; }
+        
+        .stats-header { text-align: center; z-index: 10; pointer-events: none; margin-bottom: 20px; }
+        .stats-header h1 { font-size: clamp(3rem, 10vw, 4.5rem); margin: 0; color: var(--accent); }
+        
+        .cup-zone { cursor: pointer; z-index: 10; transition: 0.1s; }
+        .cup { font-size: clamp(100px, 20vw, 150px); user-select: none; display: block; filter: drop-shadow(0 0 20px rgba(0,0,0,0.5)); }
+        .cup:active { transform: scale(0.9); }
+
+        /* --- UI COMPONENTS --- */
+        .content-scroll { flex: 1; overflow-y: auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr 1fr; } }
 
         .item { 
             background: var(--btn); border: 1px solid rgba(255,255,255,0.1); padding: 12px; 
-            border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; 
-            align-items: center; cursor: pointer; transition: 0.2s;
+            border-radius: 12px; display: flex; justify-content: space-between; align-items: center;
+            color: white; cursor: pointer; transition: 0.2s;
         }
-        .item:hover:not(:disabled) { transform: translateX(5px); border-color: var(--accent); }
-        .item:disabled { opacity: 0.3; }
+        .item:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+        .item:disabled { opacity: 0.2; cursor: not-allowed; }
+        
+        .btn-invite { 
+            background: var(--accent); color: #000; border: none; padding: 12px; 
+            border-radius: 8px; font-weight: bold; width: 100%; cursor: pointer; margin-bottom: 20px; 
+        }
 
-        /* Chat */
-        #chat-box { height: 150px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-top: auto; padding: 10px; display: flex; flex-direction: column; }
-        #messages { flex: 1; overflow-y: auto; font-size: 0.8rem; margin-bottom: 5px; text-align: left; }
-        #chat-input { background: rgba(255,255,255,0.1); border: none; padding: 8px; color: white; border-radius: 4px; }
+        #messages { height: 120px; overflow-y: auto; font-size: 0.8rem; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin: 10px 0; }
+        #chat-input { width: 100%; padding: 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: white; }
 
-        @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -100px); } }
-        @keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
-        .rain { position: absolute; inset: 0; pointer-events: none; opacity: 0.2; z-index: 1; }
+        @keyframes fall { to { transform: translateY(100vh); } }
+        @keyframes floatUp { to { transform: translateY(-80px); opacity: 0; } }
     </style>
 </head>
 <body>
 
 <div id="sidebar">
-    <div class="nav-tabs">
-        <button class="active" onclick="openTab(event, 'brew')">Brew</button>
-        <button onclick="openTab(event, 'build')">Build</button>
-        <button onclick="openTab(event, 'theme')">Theme</button>
+    <div class="drawer-handle" onclick="toggleDrawer()">
+        <div class="handle-bar"></div>
+        <span id="peer-count">Players: 1</span>
+        <span>Menu ☰</span>
     </div>
 
-    <div id="brew" class="tab-content active-tab">
-        <div id="net-status" onclick="copyURL()" style="font-size: 10px; cursor: pointer; margin-bottom:15px; opacity: 0.7;">Click to invite friend</div>
-        <div id="upgrade-list"></div>
-    </div>
+    <div class="content-scroll">
+        <button class="btn-invite" onclick="copyInviteLink()">Copy Squad Link</button>
+        
+        <h4 style="margin: 0 0 10px 0">Upgrades</h4>
+        <div id="upgrade-list" class="grid"></div>
 
-    <div id="build" class="tab-content">
-        <p style="font-size: 0.8rem; opacity:0.7">Buy furniture to decorate the shop floor.</p>
-        <div id="deco-list"></div>
-    </div>
+        <h4 style="margin: 20px 0 10px 0">Shop Decor</h4>
+        <div id="deco-list" class="grid"></div>
 
-    <div id="theme" class="tab-content">
-        <div id="theme-list"></div>
-    </div>
-
-    <div id="chat-box">
+        <h4 style="margin: 20px 0 10px 0">Squad Chat</h4>
         <div id="messages"></div>
-        <input type="text" id="chat-input" placeholder="Say something..." onkeypress="handleChat(event)">
+        <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="sendChat(event)">
     </div>
 </div>
 
 <div id="main-view">
     <div class="rain" id="rain"></div>
     <div id="shop-floor"></div>
-    <div style="text-align: center; z-index:10">
-        <h1 id="score" style="font-size: 3rem; margin:0; color:var(--accent)">0</h1>
-        <p style="margin:0; opacity: 0.6">Beans Per Sec: <span id="bps">0</span></p>
+    
+    <div class="stats-header">
+        <h1 id="score">0</h1>
+        <div style="opacity: 0.7">Global Beans / Sec: <span id="bps">0</span></div>
     </div>
+
     <div class="cup-zone" onclick="handleTap(event)">
         <span class="cup">☕</span>
     </div>
@@ -99,182 +121,141 @@
     let state = {
         beans: 0, bps: 0, power: 1,
         upgrades: [
-            { id: 'grind', name: 'Auto Grinder', cost: 15, bps: 1, count: 0 },
-            { id: 'press', name: 'French Press', cost: 100, bps: 5, count: 0 },
-            { id: 'roast', name: 'Industrial Roaster', cost: 500, bps: 25, count: 0 }
+            { name: 'Grinder', cost: 15, bps: 1, count: 0 },
+            { name: 'Espresso', cost: 150, bps: 8, count: 0 },
+            { name: 'Roaster', cost: 1000, bps: 45, count: 0 }
         ],
-        decos: [
-            { name: 'Wooden Chair', emoji: '🪑', cost: 50 },
-            { name: 'Cozy Table', emoji: 'table', cost: 150, special: 'round_table' },
-            { name: 'Potted Plant', emoji: '🪴', cost: 200 },
-            { name: 'Cat Lounge', emoji: '🐈', cost: 1000 }
-        ],
-        themes: [
-            { name: 'Midnight', cost: 0, bg: '#0f172a', acc: '#ffcc33' },
-            { name: 'Matcha', cost: 5000, bg: '#2d3a2d', acc: '#a3b18a' },
-            { name: 'Sakura', cost: 10000, bg: '#2d1b2d', acc: '#ffb7c5' }
-        ],
-        placedDecos: [],
-        currentTheme: 0
+        decos: [{ e: '🪴', c: 100 }, { e: '🪑', c: 500 }, { e: '🐈', c: 2000 }, { e: '🏮', c: 5000 }],
+        placedDecos: []
     };
 
-    let peer, conn;
+    let peer, connections = [], isHost = true;
 
-    // Logic: Tabs
-    function openTab(evt, tabName) {
-        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active-tab'));
-        document.querySelectorAll('.nav-tabs button').forEach(b => b.classList.remove('active'));
-        document.getElementById(tabName).classList.add('active-tab');
-        evt.currentTarget.classList.add('active');
+    function toggleDrawer() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    // --- PeerJS Logic ---
+    peer = new Peer();
+    peer.on('open', id => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('join')) { isHost = false; connectToHost(urlParams.get('join')); }
+    });
+
+    peer.on('connection', conn => {
+        connections.push(conn);
+        setupConn(conn);
+        updatePeerCount();
+        setTimeout(() => broadcast({ type: 'sync', state }), 500);
+    });
+
+    function connectToHost(id) {
+        const conn = peer.connect(id);
+        connections.push(conn);
+        setupConn(conn);
     }
 
-    // Logic: Game
+    function setupConn(conn) {
+        conn.on('data', data => {
+            if (data.type === 'sync') { state = data.state; renderDecos(); }
+            else if (data.type === 'chat') { addMsg(data.user, data.msg); if (isHost) broadcast(data, conn); }
+            else if (data.type === 'action') { if (isHost) { handleAction(data); broadcast({ type: 'sync', state }); } }
+            updateUI();
+        });
+        conn.on('close', () => { connections = connections.filter(c => c !== conn); updatePeerCount(); });
+    }
+
+    function broadcast(data, skip = null) { connections.forEach(c => { if (c.open && c !== skip) c.send(data); }); }
+    function sendToHost(data) { if (connections[0]?.open) connections[0].send(data); }
+
+    // --- Gameplay ---
     function handleTap(e) {
-        state.beans += state.power;
-        showPop(e.clientX, e.clientY, `+${state.power}`);
-        update(); sync();
+        const x = e.touches ? e.touches[0].clientX : e.clientX;
+        const y = e.touches ? e.touches[0].clientY : e.clientY;
+        if (isHost) { state.beans += state.power; broadcast({ type: 'sync', state }); }
+        else { sendToHost({ type: 'action', action: 'click', amt: state.power }); }
+        showPop(x, y, `+${state.power}`);
+        updateUI();
     }
+
+    function buyUpg(i) {
+        if (isHost) {
+            let u = state.upgrades[i];
+            if (state.beans >= u.cost) { state.beans -= u.cost; u.count++; state.bps += u.bps; u.cost = Math.ceil(u.cost * 1.3); broadcast({ type: 'sync', state }); }
+        } else { sendToHost({ type: 'action', action: 'buyUpg', i }); }
+    }
+
+    function buyDeco(i) {
+        if (isHost) {
+            let d = state.decos[i];
+            if (state.beans >= d.c) { state.beans -= d.c; state.placedDecos.push(d.e); renderDecos(); broadcast({ type: 'sync', state }); }
+        } else { sendToHost({ type: 'action', action: 'buyDeco', i }); }
+    }
+
+    function handleAction(data) {
+        if (data.action === 'click') state.beans += data.amt;
+        if (data.action === 'buyUpg') buyUpg(data.i);
+        if (data.action === 'buyDeco') buyDeco(data.i);
+    }
+
+    function updateUI() {
+        document.getElementById('score').innerText = Math.floor(state.beans).toLocaleString();
+        document.getElementById('bps').innerText = state.bps.toFixed(1);
+        document.getElementById('upgrade-list').innerHTML = state.upgrades.map((u, i) => `
+            <button class="item" onclick="buyUpg(${i})" ${state.beans < u.cost ? 'disabled' : ''}>
+                <span>${u.name} (${u.count})</span><b>${u.cost}</b>
+            </button>`).join('');
+        document.getElementById('deco-list').innerHTML = state.decos.map((d, i) => `
+            <button class="item" onclick="buyDeco(${i})" ${state.beans < d.c ? 'disabled' : ''}>
+                <span>Add ${d.e}</span><b>${d.c}</b>
+            </button>`).join('');
+    }
+
+    function renderDecos() { document.getElementById('shop-floor').innerHTML = state.placedDecos.map(e => `<span style="font-size:2rem;margin:5px;">${e}</span>`).join(''); }
 
     function showPop(x, y, txt) {
         const el = document.createElement('div');
-        el.className = 'float-text';
-        el.style.left = x + 'px'; el.style.top = y + 'px';
-        el.innerText = txt;
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 700);
+        el.style.cssText = `position:fixed; left:${x}px; top:${y}px; color:var(--accent); font-weight:bold; pointer-events:none; z-index:200; animation: floatUp 0.6s forwards;`;
+        el.innerText = txt; document.body.appendChild(el);
+        setTimeout(() => el.remove(), 600);
     }
 
-    function buyUpgrade(idx) {
-        let u = state.upgrades[idx];
-        if (state.beans >= u.cost) {
-            state.beans -= u.cost;
-            u.count++;
-            state.bps += u.bps;
-            u.cost = Math.ceil(u.cost * 1.25);
-            update(); sync();
-        }
-    }
-
-    function buyDeco(idx) {
-        let d = state.decos[idx];
-        if (state.beans >= d.cost) {
-            state.beans -= d.cost;
-            state.placedDecos.push(d.emoji);
-            renderShop();
-            update(); sync();
-        }
-    }
-
-    function buyTheme(idx) {
-        let t = state.themes[idx];
-        if (state.beans >= t.cost || state.currentTheme === idx) {
-            if (state.currentTheme !== idx) state.beans -= t.cost;
-            state.currentTheme = idx;
-            applyTheme(t);
-            update(); sync();
-        }
-    }
-
-    function applyTheme(t) {
-        document.documentElement.style.setProperty('--bg', t.bg);
-        document.documentElement.style.setProperty('--accent', t.acc);
-    }
-
-    function renderShop() {
-        const floor = document.getElementById('shop-floor');
-        floor.innerHTML = '';
-        state.placedDecos.forEach(emoji => {
-            const el = document.createElement('div');
-            el.className = 'deco';
-            el.innerText = emoji;
-            floor.appendChild(el);
-        });
-    }
-
-    function update() {
-        document.getElementById('score').innerText = Math.floor(state.beans).toLocaleString();
-        document.getElementById('bps').innerText = state.bps.toFixed(1);
-
-        // Render Upgrade Buttons
-        document.getElementById('upgrade-list').innerHTML = state.upgrades.map((u, i) => `
-            <button class="item" onclick="buyUpgrade(${i})" ${state.beans < u.cost ? 'disabled' : ''}>
-                <div><b>${u.name}</b><br><small>Level ${u.count}</small></div>
-                <b>${u.cost}</b>
-            </button>
-        `).join('');
-
-        // Render Deco Buttons
-        document.getElementById('deco-list').innerHTML = state.decos.map((d, i) => `
-            <button class="item" onclick="buyDeco(${i})" ${state.beans < d.cost ? 'disabled' : ''}>
-                <span>${d.emoji} ${d.name}</span>
-                <b>${d.cost}</b>
-            </button>
-        `).join('');
-
-        // Render Themes
-        document.getElementById('theme-list').innerHTML = state.themes.map((t, i) => `
-            <button class="item" onclick="buyTheme(${i})" ${state.beans < t.cost && state.currentTheme != i ? 'disabled' : ''}>
-                <span>${t.name}</span>
-                <b>${state.currentTheme == i ? 'Active' : t.cost}</b>
-            </button>
-        `).join('');
-    }
-
-    // Chat
-    function handleChat(e) {
-        if (e.key === 'Enter') {
+    function sendChat(e) {
+        if (e.key === 'Enter' && e.target.value.trim()) {
             const msg = e.target.value;
-            if (msg.trim()) {
-                appendMsg("You: " + msg);
-                sendData({ type: 'chat', msg: msg });
-                e.target.value = '';
-            }
+            const p = { type: 'chat', user: isHost ? 'Host' : 'User', msg };
+            addMsg('You', msg);
+            isHost ? broadcast(p) : sendToHost(p);
+            e.target.value = '';
         }
     }
 
-    function appendMsg(txt) {
-        const m = document.getElementById('messages');
-        m.innerHTML += `<div>${txt}</div>`;
-        m.scrollTop = m.scrollHeight;
+    function addMsg(u, m) {
+        const box = document.getElementById('messages');
+        box.innerHTML += `<div><strong>${u}:</strong> ${m}</div>`;
+        box.scrollTop = box.scrollHeight;
     }
 
-    // Networking
-    peer = new Peer();
-    peer.on('open', id => {
-        document.getElementById('net-status').innerText = "ID: " + id + " (Share URL)";
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.has('join')) connect(urlParams.get('join'));
-    });
-    peer.on('connection', c => { conn = c; initConn(); });
+    function updatePeerCount() { document.getElementById('peer-count').innerText = `Players: ${connections.length + 1}`; }
 
-    function connect(id) { conn = peer.connect(id); initConn(); }
-    function initConn() {
-        conn.on('open', () => { appendMsg("System: Friend Connected!"); sync(); });
-        conn.on('data', data => {
-            if (data.type === 'sync') { state = data.state; update(); renderShop(); applyTheme(state.themes[state.currentTheme]); }
-            if (data.type === 'chat') { appendMsg("Friend: " + data.msg); }
-        });
-    }
-
-    function sync() { if (conn && conn.open) conn.send({ type: 'sync', state }); }
-    function sendData(obj) { if (conn && conn.open) conn.send(obj); }
-    function copyURL() {
-        const url = window.location.origin + window.location.pathname + "?join=" + peer.id;
+    function copyInviteLink() {
+        const url = window.location.origin + window.location.pathname + "?join=" + (isHost ? peer.id : '');
         navigator.clipboard.writeText(url);
-        alert("Invite link copied!");
+        alert("Link copied! Send to squad.");
     }
 
-    // Main Loop
-    setInterval(() => { state.beans += (state.bps / 10); update(); }, 100);
+    setInterval(() => { 
+        if (isHost && state.bps > 0) { 
+            state.beans += (state.bps / 10); 
+            if (state.beans % 20 < 0.1) broadcast({ type: 'sync', state }); 
+            updateUI(); 
+        } else if (!isHost) updateUI();
+    }, 100);
 
-    // Build Rain
-    const rainBox = document.getElementById('rain');
-    for(let i=0; i<40; i++) {
-        const drop = document.createElement('div');
-        drop.style.cssText = `position:absolute; width:1px; height:15px; background:white; left:${Math.random()*100}%; top:${Math.random()*100}%; animation: fall ${Math.random()+0.5}s linear infinite;`;
-        rainBox.appendChild(drop);
+    const rain = document.getElementById('rain');
+    for(let i=0; i<20; i++) {
+        const d = document.createElement('div');
+        d.style.cssText = `position:absolute; width:1px; height:20px; background:#fff; left:${Math.random()*100}%; top:-20px; animation: fall ${Math.random()+0.5}s linear infinite;`;
+        rain.appendChild(d);
     }
 </script>
-<style> @keyframes fall { to { transform: translateY(100vh); } } </style>
 </body>
 </html>
